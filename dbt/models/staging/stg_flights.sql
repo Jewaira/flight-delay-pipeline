@@ -26,6 +26,7 @@ renamed as (
         dest,
         origin || '-' || dest                       as route,
         crs_dep_time,
+        crs_arr_time,
         crs_dep_time / 100                          as dep_hour,      -- 0-23, scheduled
         case
             when crs_dep_time / 100 < 6  then 'night'
