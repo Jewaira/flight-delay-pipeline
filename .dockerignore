@@ -1,0 +1,7 @@
+.venv
+data
+models/*.joblib
+dbt/target
+dbt/logs
+logs
+**/__pycache__

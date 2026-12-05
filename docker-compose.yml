@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: flights
+      POSTGRES_PASSWORD: flights
+      POSTGRES_DB: flights
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flights"]
+      interval: 5s
+      retries: 10
+
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    # Linux: run `echo AIRFLOW_UID=$(id -u) >> .env` first so files Airflow writes are yours.
+    user: "${AIRFLOW_UID:-50000}:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://flights:flights@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/dags
+      # Local development only: everyone is admin, so no login screen.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      FLIGHTS_PROJECT_DIR: /opt/project
+      FLIGHTS_SOURCE: ${FLIGHTS_SOURCE:-bts}          # set to "sample" to work offline
+      DBT_BIN: /opt/airflow/dbt-venv/bin/dbt
+      DATABASE_URL: postgresql://flights:flights@postgres:5432/flights
+      PGHOST: postgres
+      PGPORT: "5432"
+    volumes:
+      - ./:/opt/project
+    ports:
+      - "8080:8080"
+    command: ["bash", "/opt/project/scripts/airflow_start.sh"]
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://flights:flights@postgres:5432/flights
+    volumes:
+      - ./models:/app/models          # trained models from `python -m ml.train`
+    ports:
+      - "8501:8501"
+
+volumes:
+  pgdata:
