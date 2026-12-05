@@ -54,3 +54,30 @@
 **Training/serving parity.** `ml/predict.py` builds features with the same functions as training, using the rate tables saved next to the model. Scoring one flight gives the same probability as scoring it inside a batch. That's worth checking, because categorical features are a common source of mismatch.
 
 **The dashboard reads only marts**, with query results cached for 10 minutes (`st.cache_data`) and the model loaded once (`st.cache_resource`).
+
+## Connections
+
+**Why connections.** A flight-level delay model answers "will this flight be late?", which nobody pays for directly. A missed connection has a clear owner and cost: the airline rebooks the passenger, often pays for a hotel, and loses a seat on the onward flight. So the project models the connection.
+
+**How connections are built.** BTS has no passenger itineraries. `fct_connections` therefore pairs every inbound flight with each departure on the **same airline** from the same hub, **30–150 minutes** after the scheduled arrival, excluding flights back to the origin. This is every connection the airline could sell. Both times are in the hub's local time, so no time-zone conversion is needed. An arrival is treated as next-day when the clock "goes back" by more than 4 hours (red-eyes); smaller backward steps are westbound time-zone changes on the same day.
+
+**What counts as missed.** Both flights operated, and the actual transfer time (outbound scheduled departure + departure delay − inbound scheduled arrival − arrival delay) was under **15 minutes**, roughly when gate doors close. Cancellations are labelled separately (`inbound_cancelled`, `outbound_cancelled`) and left out of model training, because no layover length fixes them. A singular dbt test checks that the labels match the times.
+
+**Assumptions, stated openly.**
+- These are possible connections, not booked ones, and every one counts equally. Real passenger volumes are concentrated on banks of connections at big hubs.
+- Only same-airline connections are included. Regional partners flying for a mainline airline (for example Endeavor for Delta) report under their own code, so some real connections are missing.
+- The 15-minute threshold is configurable with `--vars '{min_transfer_minutes: 20}'`.
+
+**Size.** One real month produces about 6.2 million connections, so a deterministic 10% sample of inbound flights is the default (`connection_sample_pct`). The hash-based sample is stable between runs, so rebuilds don't change the data.
+
+**Two models for two moments.**
+- `booking` uses only schedule information.
+- `inflight` adds the inbound flight's departure delay, which is known the moment it pushes back, and its aircraft's previous-leg delay.
+
+Arrival delay, outbound delay and transfer time are banned as features (`LEAKY`), and `to_matrix` refuses them.
+
+**Monotone constraints.** LightGBM is told that risk can only fall as the layover grows, and only rise as the inbound departure delay grows. Without this, a model trained on noisy data can say a 65-minute layover is riskier than a 60-minute one, and the safe-layover recommendation would jump around. Tests check both rules and that the recommendation meets its target.
+
+**Why a model beats the rule of thumb.** In January 2024, 30.6% of connections whose inbound delay alone should have broken them were still made, because the outbound also left late. Delays at a hub are correlated (weather, congestion, airlines holding flights), so the outcome depends on the hub, the hour and the day, not just the inbound delay.
+
+**Metric.** Besides ROC AUC and PR AUC, the results report the share of missed connections found by reviewing only the riskiest 10%. That's what an operations desk can act on in the hour before a bank of flights lands.
