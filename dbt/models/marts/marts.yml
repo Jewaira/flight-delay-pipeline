@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: fct_flights
+    description: One row per flight plus the aircraft's earlier legs that day. Training table for the model.
+    columns:
+      - name: flight_id
+        data_tests: [unique, not_null]
+
+  - name: mart_route_monthly
+    description: Late and cancellation rates per route and month, with month-over-month change and rank.
+    columns:
+      - name: late_rate
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 1}}
+      - name: cancel_rate
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 1}}
+
+  - name: mart_airline_monthly
+    description: Airline scorecard per month, with delay minutes split by cause.
+    columns:
+      - name: late_rate
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 1}}
+      - name: self_inflicted_share
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 1}}
+
+  - name: mart_airport_hourly
+    description: Late rate by departure airport and scheduled hour.
