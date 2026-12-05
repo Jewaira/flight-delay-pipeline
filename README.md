@@ -8,8 +8,6 @@
 ![dbt](https://img.shields.io/badge/dbt-1.12-FF694B)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
-![Dashboard overview](docs/screenshots/overview.png)
-
 ## Architecture
 
 ```mermaid
@@ -45,7 +43,7 @@ Trained on January–March 2024, tested on April 2024. The test month is never s
 | **LightGBM, schedule features** | **0.587** | **0.128** | **14.9%** | **1.53×** |
 | LightGBM, + previous leg's delay | 0.584 | 0.127 | 14.3% | 1.47× |
 
-> **Note:** these numbers and the screenshots come from the synthetic sample data that CI uses (`scripts/make_sample_data.py`), so they show the pipeline working, not real-world accuracy. Run on real BTS data with `python -m ml.train` to get the real results table in `models/RESULTS.md`.
+> **Note:** these numbers come from the synthetic sample data that CI uses (`scripts/make_sample_data.py`), so they show the pipeline working, not real-world accuracy. Run on real BTS data with `python -m ml.train` to get the real results table in `models/RESULTS.md`.
 
 Two models for two real users:
 
