@@ -1,0 +1,13 @@
+# Reads the connection from environment variables so no password lives in git.
+flights:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5432') | as_number }}"
+      user: "{{ env_var('PGUSER', 'flights') }}"
+      password: "{{ env_var('PGPASSWORD', 'flights') }}"
+      dbname: "{{ env_var('PGDATABASE', 'flights') }}"
+      schema: analytics
+      threads: 4

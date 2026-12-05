@@ -1,0 +1,17 @@
+name: flights
+version: "1.0.0"
+profile: flights
+
+model-paths: ["models"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+macro-paths: ["macros"]
+
+models:
+  flights:
+    staging:
+      +materialized: view      # cheap, always reflects raw
+      +schema: staging
+    marts:
+      +materialized: table     # pre-computed for dashboards and the model
+      +schema: marts
