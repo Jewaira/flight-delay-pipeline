@@ -13,7 +13,7 @@ def test_dashboard_renders_every_tab(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", URL)
     at = AppTest.from_file("../dashboard/app.py", default_timeout=60).run()
     assert not at.exception, at.exception
-    assert [t.label for t in at.tabs] == ["Overview", "Routes", "Airlines",
+    assert [t.label for t in at.tabs] == ["Connection risk", "Overview", "Routes", "Airlines",
                                           "Airports by hour", "Check my flight"]
     labels = [m.label for m in at.metric]
     assert "Flights" in labels and "Arrived late" in labels
