@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pipeline:
+    name: Pipeline, dbt, model and dashboard
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: flights
+          POSTGRES_PASSWORD: flights
+          POSTGRES_DB: flights
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U flights"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://flights:flights@localhost:5432/flights
+      PGHOST: localhost
+      PGPORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Create test database
+        run: PGPASSWORD=flights psql -h localhost -U flights -c "CREATE DATABASE flights_test;"
+
+      - name: Unit and database tests
+        run: pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql://flights:flights@localhost:5432/flights_test
+
+      - name: Load 4 months of sample data
+        run: |
+          python scripts/make_sample_data.py 2024 1 2 3 4 --rows 20000
+          python -m pipeline.load data/sample/*.csv
+
+      - name: dbt build (models + data tests)
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+
+      - name: SQL analysis queries run
+        run: for f in sql/analysis/*.sql; do PGPASSWORD=flights psql -h localhost -U flights -v ON_ERROR_STOP=1 -q -f "$f" > /dev/null; done
+
+      - name: Train model
+        run: |
+          python -m ml.train
+          cat models/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dashboard renders
+        run: pytest -q tests/test_dashboard.py
+        env:
+          DASHBOARD_TEST_DATABASE_URL: postgresql://flights:flights@localhost:5432/flights
+
+  airflow:
+    name: Airflow DAG
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Airflow (pinned with its official constraints)
+        run: |
+          pip install "apache-airflow==3.4.0" \
+            --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.11.txt
+          pip install pandas==2.2.3 "psycopg[binary]==3.2.3" python-dotenv==1.0.1 requests==2.32.3 pytest==8.3.4
+      - name: DAG tests
+        env:
+          AIRFLOW_HOME: /tmp/airflow
+          AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+        run: |
+          airflow db migrate > /dev/null
+          pytest -q tests/test_dag.py
