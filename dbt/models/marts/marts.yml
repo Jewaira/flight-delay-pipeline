@@ -29,3 +29,27 @@ models:
 
   - name: mart_airport_hourly
     description: Late rate by departure airport and scheduled hour.
+
+  - name: fct_connections
+    description: >
+      Every connection an airline could sell at a hub (inbound then outbound, same airline,
+      30-150 min scheduled layover) and whether the passenger would have made it.
+      Missed = both flights operated but under min_transfer_minutes between landing and departure.
+    columns:
+      - name: connection_id
+        data_tests: [unique, not_null]
+      - name: layover_minutes
+        data_tests:
+          - in_range: {arguments: {min_value: 30, max_value: 150}}
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['made', 'missed', 'inbound_cancelled', 'outbound_cancelled']
+
+  - name: mart_hub_connections
+    description: Miss rate by hub, airline and layover band. Answers "how short is too short?".
+    columns:
+      - name: miss_rate
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 1}}
