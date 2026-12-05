@@ -4,7 +4,7 @@
 FROM apache/airflow:3.4.0-python3.11
 
 RUN pip install --no-cache-dir \
-        pandas==2.2.3 "psycopg[binary]==3.2.3" python-dotenv==1.0.1 requests==2.32.3
+        pandas==2.2.3 "psycopg[binary]==3.2.3" python-dotenv==1.2.4 requests==2.32.3
 
 RUN python -m venv /opt/airflow/dbt-venv \
  && /opt/airflow/dbt-venv/bin/pip install --no-cache-dir dbt-core==1.12.8 dbt-postgres==1.11.0
