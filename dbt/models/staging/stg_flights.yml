@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_flights
+    description: Clean flights with business rules applied once (late = arrived 15+ min after schedule).
+    columns:
+      - name: flight_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['on_time', 'late', 'cancelled', 'diverted']
+      - name: dep_hour
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 23}}
+      - name: cancellation_reason
+        description: Only filled for cancelled flights.

@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: flights
+        description: One row per scheduled US domestic flight, as loaded from BTS by pipeline/load.py.
+        loaded_at_field: loaded_at
+        # Warn if nobody has loaded data for 40 days: the monthly job probably broke.
+        freshness:
+          warn_after: {count: 40, period: day}
+        columns:
+          - name: flight_date
+            data_tests: [not_null]
+          - name: origin
+            data_tests: [not_null]
+          - name: dest
+            data_tests: [not_null]
