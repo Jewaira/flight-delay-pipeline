@@ -74,7 +74,7 @@ jobs:
         run: |
           pip install "apache-airflow==3.4.0" \
             --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.11.txt
-          pip install pandas==2.2.3 "psycopg[binary]==3.2.3" python-dotenv==1.0.1 requests==2.32.3 pytest==8.3.4
+          pip install pandas==2.2.3 "psycopg[binary]==3.2.3" python-dotenv==1.2.4 requests==2.32.3 pytest==8.3.4
       - name: DAG tests
         env:
           AIRFLOW_HOME: /tmp/airflow
